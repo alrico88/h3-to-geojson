@@ -1,71 +1,65 @@
 {
   "name": "h3-to-geojson",
   "version": "0.1.1",
-  "packageManager": "pnpm@12.6.0",
   "description": "A lightweight utility library for converting H3 cells to GeoJSON features and geometries, along with additional tools for working with the H3 geoindexing system.",
-  "main": "./dist/index.js",
-  "module": "./dist/index.mjs",
-  "exports": {
-    "require": "./dist/index.js",
-    "import": "./dist/index.mjs"
-  },
-  "types": "./dist/index.d.ts",
-  "files": [
-    "dist",
-    "src"
+  "keywords": [
+    "cell",
+    "geojson",
+    "h3",
+    "h3 to geojson"
   ],
-  "author": "Alberto Rico",
   "license": "MIT",
+  "author": "Alberto Rico",
   "repository": {
     "type": "git",
     "url": "https://github.com/alrico88/h3-to-geojson"
   },
-  "sideEffects": false,
-  "devDependencies": {
-    "@eslint/compat": "^1.2.4",
-    "@types/geojson": "^7946.0.14",
-    "@typescript-eslint/eslint-plugin": "^8.17.0",
-    "@typescript-eslint/parser": "^8.17.0",
-    "@vitest/coverage-v8": "^5.0.1",
-    "c8": "^10.1.2",
-    "coveralls": "^3.1.1",
-    "eslint": "^9.16.0",
-    "eslint-config-prettier": "^9.1.0",
-    "eslint-plugin-prettier": "^5.2.1",
-    "globals": "^15.13.0",
-    "husky": "^9.1.7",
-    "prettier": "^3.4.2",
-    "tsup": "^8.3.5",
-    "typedoc": "^0.27.3",
-    "typedoc-plugin-markdown": "^4.3.1",
-    "typescript": "^5.7.2",
-    "vitest": "^5.0.1"
-  },
-  "keywords": [
-    "h3",
-    "cell",
-    "geojson",
-    "h3 to geojson",
-    "cell"
+  "files": [
+    "dist"
   ],
-  "scripts": {
-    "dev": "pnpm run build -- --watch src",
-    "build": "tsup src/index.ts --format cjs,esm --dts --clean",
-    "test": "vitest run",
-    "coverage": "vitest run --coverage",
-    "lint": "eslint --cache --fix src",
-    "docs": "typedoc src/index.ts --readme none --gitRevision master --plugin typedoc-plugin-markdown",
-    "prepublish": "pnpm run build",
-    "coveralls": "vitest run --coverage && cat ./coverage/lcov.info | ./node_modules/coveralls/bin/coveralls.js"
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.cts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./package.json": "./package.json"
   },
-  "husky": {
-    "hooks": {
-      "pre-commit": "pnpm run lint"
-    }
+  "scripts": {
+    "build": "vp pack",
+    "dev": "vp pack --watch",
+    "test": "vp test",
+    "coverage": "vp test run --coverage",
+    "check": "vp check",
+    "docs": "typedoc src/index.ts --readme none --gitRevision master --plugin typedoc-plugin-markdown",
+    "prepublishOnly": "vp run build",
+    "prepare": "vp config"
   },
   "dependencies": {
-    "@turf/helpers": "^7.1.0",
-    "bbox-helper-functions": "^3.3.0",
+    "@turf/helpers": "^7.4.0",
+    "bbox-helper-functions": "^4.0.1",
     "h3-js": "^4.5.0"
+  },
+  "devDependencies": {
+    "@types/geojson": "^7946.0.16",
+    "@typescript/native-preview": "7.0.0-dev.20260707.2",
+    "@vitest/coverage-v8": "5.1.1",
+    "typedoc": "^0.28.20",
+    "typedoc-plugin-markdown": "^4.14.1",
+    "typescript": "^6.0.3",
+    "vite-plus": "1.8.0",
+    "vitest": "5.1.1"
+  },
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
+    "vitest": "5.1.1"
+  },
+  "packageManager": "bun@1.4.5",
+  "inlinedDependencies": {
+    "@types/geojson": "7946.0.16"
   }
 }
