@@ -134,22 +134,60 @@ describe('H3 Utilities', () => {
     expect(new Set(h3Cells)).toEqual(expected);
   });
 
-  it('should unwrap antimeridian-crossing cell polygons and bounding boxes', () => {
-    for (const coord of [
-      [179.99, 0],
-      [-179.99, -7.6],
-    ]) {
-      const antimeridianCell = coordToH3(coord, 5);
+  it('should unwrap antimeridian-crossing cell polygons and return canonical RFC 7946 bounding boxes', () => {
+    for (const [coord, resolution] of [
+      [[179.99, 0], 4],
+      [[179.99, 0], 5],
+      [[-179.99, -7.6], 5],
+    ] as [number[], number][]) {
+      const antimeridianCell = coordToH3(coord, resolution);
       const feature = h3ToPolygonFeature(antimeridianCell);
       const ring = feature.geometry.coordinates[0];
       const lons = ring.map(([lon]) => lon);
       const span = Math.max(...lons) - Math.min(...lons);
       const bbox = getH3BBox(antimeridianCell);
 
-      expect(span).toBeLessThan(1);
+      expect(span).toBeLessThan(2);
       expect(ring[0]).toEqual(ring[ring.length - 1]);
-      expect(bbox[0]).toBeLessThan(bbox[2]);
-      expect(bbox[2] - bbox[0]).toBeLessThan(1);
+      expect(bbox[0]).toBeGreaterThanOrEqual(-180);
+      expect(bbox[0]).toBeLessThanOrEqual(180);
+      expect(bbox[2]).toBeGreaterThanOrEqual(-180);
+      expect(bbox[2]).toBeLessThanOrEqual(180);
+      expect(bbox[0]).toBeGreaterThan(bbox[2]);
+      expect(bbox[2] + 360 - bbox[0]).toBeLessThan(2);
+    }
+  });
+
+  it('should return full-longitude polar bounding boxes reaching ±90° latitude', () => {
+    const northPoleCell = coordToH3([0, 90], 0);
+    const northBBox = getH3BBox(northPoleCell);
+
+    expect(northBBox[0]).toBe(-180);
+    expect(northBBox[1]).toBeGreaterThan(0);
+    expect(northBBox[2]).toBe(180);
+    expect(northBBox[3]).toBe(90);
+
+    const southPoleCell = coordToH3([0, -90], 0);
+    const southBBox = getH3BBox(southPoleCell);
+
+    expect(southBBox[0]).toBe(-180);
+    expect(southBBox[1]).toBe(-90);
+    expect(southBBox[2]).toBe(180);
+    expect(southBBox[3]).toBeLessThan(0);
+  });
+
+  it('should validate resolution in getH3InsideGeoJSON even for empty MultiPolygon', () => {
+    const emptyMultiPolygon: MultiPolygon = {
+      type: 'MultiPolygon',
+      coordinates: [],
+    };
+
+    expect(getH3InsideGeoJSON(emptyMultiPolygon, 5)).toEqual([]);
+
+    for (const invalidResolution of [-1, 16, 1.5, NaN]) {
+      expect(() => getH3InsideGeoJSON(emptyMultiPolygon, invalidResolution)).toThrow(
+        'Resolution should be an integer between 0 and 15'
+      );
     }
   });
 });

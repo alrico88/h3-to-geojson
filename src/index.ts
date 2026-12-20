@@ -96,13 +96,38 @@ export function h3ToPolygonGeometry(cell: string): Polygon {
   return h3ToPolygonFeature(cell).geometry;
 }
 
+function wrapLongitude(longitude: number): number {
+  let wrapped = longitude;
+
+  while (wrapped > 180) {
+    wrapped -= 360;
+  }
+
+  while (wrapped < -180) {
+    wrapped += 360;
+  }
+
+  return wrapped;
+}
+
 /**
  * Calculates the bounding box (BBox) of an H3 cell.
  * @param {string} cell - The H3 cell to calculate the BBox for.
  * @returns {BBox} The bounding box of the H3 cell in [minX, minY, maxX, maxY] format.
  */
 export function getH3BBox(cell: string): BBox {
-  return getGeoJSONBBox(h3ToPolygonFeature(cell));
+  const resolution = getResolution(cell);
+  const [minX, minY, maxX, maxY] = getGeoJSONBBox(h3ToPolygonFeature(cell));
+
+  if (latLngToCell(90, 0, resolution) === cell) {
+    return [-180, minY, 180, 90];
+  }
+
+  if (latLngToCell(-90, 0, resolution) === cell) {
+    return [-180, -90, 180, maxY];
+  }
+
+  return [wrapLongitude(minX), minY, wrapLongitude(maxX), maxY];
 }
 
 /**
@@ -112,6 +137,10 @@ export function getH3BBox(cell: string): BBox {
  * @returns {string[]} An array of H3 cells that fall inside the input geometry.
  */
 export function getH3InsideGeoJSON(geojson: Polygon | MultiPolygon, resolution: number): string[] {
+  if (!Number.isInteger(resolution) || resolution < 0 || resolution > 15) {
+    throw new Error('Resolution should be an integer between 0 and 15');
+  }
+
   if (geojson.type === 'MultiPolygon') {
     const cells = new Set<string>();
 
