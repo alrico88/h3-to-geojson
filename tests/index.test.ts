@@ -9,7 +9,7 @@ import {
   h3ToPolygonGeometry,
   getH3BBox,
   getH3InsideGeoJSON,
-} from '../src/index.ts';
+} from '../src/index';
 import type { Feature, MultiPolygon, Polygon } from 'geojson';
 
 const sampleH3Cell = '89390cb1b27ffff'; // H3 cell at resolution 9
