@@ -70,6 +70,20 @@ export function h3ToPointGeometry(cell: string): Point {
   return h3ToPointFeature(cell).geometry;
 }
 
+function unwrapLongitude(longitude: number, reference: number): number {
+  let unwrapped = longitude;
+
+  while (unwrapped - reference > 180) {
+    unwrapped -= 360;
+  }
+
+  while (unwrapped - reference < -180) {
+    unwrapped += 360;
+  }
+
+  return unwrapped;
+}
+
 /**
  * Converts an H3 cell to a GeoJSON Polygon feature.
  * @param {string} cell - The H3 cell to convert.
@@ -80,7 +94,13 @@ export function h3ToPolygonFeature(
   cell: string,
   properties: GeoJsonProperties = {},
 ): Feature<Polygon> {
-  return polygon([cellToBoundary(cell, true)], properties);
+  const [, referenceLon] = cellToLatLng(cell);
+  const boundary = cellToBoundary(cell, true).map(([lon, lat]) => [
+    unwrapLongitude(lon, referenceLon),
+    lat,
+  ]);
+
+  return polygon([boundary], properties);
 }
 
 /**
@@ -111,9 +131,17 @@ export function getH3InsideGeoJSON(
   geojson: Polygon | MultiPolygon,
   resolution: number,
 ): string[] {
-  return polygonToCells(
-    geojson.coordinates as number[][] | number[][][],
-    resolution,
-    true,
-  );
+  if (geojson.type === "MultiPolygon") {
+    const cells = new Set<string>();
+
+    for (const polygonCoords of geojson.coordinates) {
+      for (const cell of polygonToCells(polygonCoords, resolution, true)) {
+        cells.add(cell);
+      }
+    }
+
+    return Array.from(cells);
+  }
+
+  return polygonToCells(geojson.coordinates, resolution, true);
 }
