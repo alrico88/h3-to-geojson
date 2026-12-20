@@ -6,13 +6,12 @@ A lightweight utility library for converting H3 cells to GeoJSON features and ge
 
 - Convert H3 cells to GeoJSON Point and Polygon features or geometries.
 - Convert coordinates to H3 cells and vice versa.
-- Retrieve H3 cells contained within a GeoJSON Polygon or MultiPolygon.
-- Calculate the bounding box (BBox) of an H3 cell.
+- Unwrap antimeridian-crossing cell polygons and bounding boxes so rings stay closed and continuous.
+- Retrieve deduplicated H3 cells contained within a GeoJSON `Polygon` or `MultiPolygon`.
+- Calculate the bounding box (`BBox`) of an H3 cell.
 - Get the resolution of an H3 cell.
 
 ## Installation
-
-Install the library:
 
 ```bash
 npm install h3-to-geojson
@@ -21,14 +20,12 @@ npm install h3-to-geojson
 or
 
 ```bash
-pnpm add h3-to-geojson
+bun add h3-to-geojson
 ```
 
 ## Usage
 
-Here is an example of how to use the library:
-
-```javascript
+```ts
 import {
   coordToH3,
   h3ToCoord,
@@ -41,23 +38,17 @@ import {
 const coord = [-3.6886, 40.4201]; // Madrid [longitude, latitude]
 const resolution = 9;
 const h3Cell = coordToH3(coord, resolution);
-console.log('H3 Cell:', h3Cell);
 
 // Convert an H3 cell back to coordinates
 const backToCoord = h3ToCoord(h3Cell);
-console.log('Coordinates:', backToCoord);
 
-// Convert an H3 cell to a GeoJSON Point feature
+// Convert an H3 cell to GeoJSON Point / Polygon features
 const pointFeature = h3ToPointFeature(h3Cell);
-console.log('GeoJSON Point Feature:', pointFeature);
-
-// Convert an H3 cell to a GeoJSON Polygon feature
 const polygonFeature = h3ToPolygonFeature(h3Cell);
-console.log('GeoJSON Polygon Feature:', polygonFeature);
 
-// Retrieve all H3 cells inside a GeoJSON Polygon
+// Retrieve all H3 cells inside a GeoJSON Polygon or MultiPolygon
 const geojsonPolygon = {
-  type: 'Polygon',
+  type: 'Polygon' as const,
   coordinates: [
     [
       [-3.700647, 40.404397],
@@ -69,12 +60,54 @@ const geojsonPolygon = {
   ],
 };
 const h3Cells = getH3InsideGeoJSON(geojsonPolygon, resolution);
-console.log('H3 Cells inside the GeoJSON Polygon:', h3Cells);
 ```
 
-## Documentation
+## API
 
-See [DOCS](./docs/README.md)
+### `getH3Resolution(cell: string): number`
+
+Returns the H3 resolution of `cell`.
+
+### `coordToH3(coord: Position, resolution: number): string`
+
+Converts a GeoJSON coordinate (`[longitude, latitude]`) to an H3 cell index at `resolution`.
+
+### `h3ToCoord(cell: string): Position`
+
+Converts an H3 cell index to its center coordinate in GeoJSON `[longitude, latitude]` order.
+
+### `h3ToPointFeature(cell: string, properties?: GeoJsonProperties): Feature<Point>`
+
+Converts an H3 cell index to a GeoJSON `Point` `Feature`, optionally attaching `properties` (defaults to `{}`).
+
+### `h3ToPointGeometry(cell: string): Point`
+
+Converts an H3 cell index to a GeoJSON `Point` geometry.
+
+### `h3ToPolygonFeature(cell: string, properties?: GeoJsonProperties): Feature<Polygon>`
+
+Converts an H3 cell index to a GeoJSON `Polygon` `Feature`, optionally attaching `properties` (defaults to `{}`). Longitudes are unwrapped relative to the cell center so antimeridian-crossing cells produce narrow, continuous, closed rings.
+
+### `h3ToPolygonGeometry(cell: string): Polygon`
+
+Converts an H3 cell index to a GeoJSON `Polygon` geometry (with the same antimeridian unwrapping as `h3ToPolygonFeature`).
+
+### `getH3BBox(cell: string): BBox`
+
+Returns the bounding box `[minX, minY, maxX, maxY]` of `cell`, derived from `h3ToPolygonFeature` so antimeridian-crossing cells produce continuous bounds with `minX < maxX`.
+
+### `getH3InsideGeoJSON(geojson: Polygon | MultiPolygon, resolution: number): string[]`
+
+Returns all H3 cells at `resolution` inside a GeoJSON `Polygon` or `MultiPolygon`. For `MultiPolygon`, each constituent polygon is queried individually and the resulting cells are deduplicated.
+
+## Development
+
+```bash
+bun install
+bun run check
+bun run coverage
+bun run build
+```
 
 ## License
 

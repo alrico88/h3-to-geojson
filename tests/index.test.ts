@@ -9,8 +9,8 @@ import {
   h3ToPolygonGeometry,
   getH3BBox,
   getH3InsideGeoJSON,
-} from '../src/index';
-import { Feature, MultiPolygon, Polygon } from 'geojson';
+} from '../src/index.ts';
+import type { Feature, MultiPolygon, Polygon } from 'geojson';
 
 const sampleH3Cell = '89390cb1b27ffff'; // H3 cell at resolution 9
 const sampleCoord = [-3.6886, 40.4201]; // Madrid [longitude, latitude]
@@ -86,10 +86,7 @@ describe('H3 Utilities', () => {
       properties: {},
     };
 
-    const h3Cells = getH3InsideGeoJSON(
-      samplePolygon.geometry,
-      sampleResolution,
-    );
+    const h3Cells = getH3InsideGeoJSON(samplePolygon.geometry, sampleResolution);
     expect(h3Cells).toBeInstanceOf(Array);
     expect(h3Cells.length).toBeGreaterThan(0);
     expect(h3Cells.includes(sampleH3Cell)).toBe(true);
@@ -138,16 +135,21 @@ describe('H3 Utilities', () => {
   });
 
   it('should unwrap antimeridian-crossing cell polygons and bounding boxes', () => {
-    const antimeridianCell = coordToH3([179.99, 0], 5);
-    const feature = h3ToPolygonFeature(antimeridianCell);
-    const ring = feature.geometry.coordinates[0];
-    const lons = ring.map(([lon]) => lon);
-    const span = Math.max(...lons) - Math.min(...lons);
-    const bbox = getH3BBox(antimeridianCell);
+    for (const coord of [
+      [179.99, 0],
+      [-179.99, -7.6],
+    ]) {
+      const antimeridianCell = coordToH3(coord, 5);
+      const feature = h3ToPolygonFeature(antimeridianCell);
+      const ring = feature.geometry.coordinates[0];
+      const lons = ring.map(([lon]) => lon);
+      const span = Math.max(...lons) - Math.min(...lons);
+      const bbox = getH3BBox(antimeridianCell);
 
-    expect(span).toBeLessThan(1);
-    expect(ring[0]).toEqual(ring[ring.length - 1]);
-    expect(bbox[0]).toBeLessThan(bbox[2]);
-    expect(bbox[2] - bbox[0]).toBeLessThan(1);
+      expect(span).toBeLessThan(1);
+      expect(ring[0]).toEqual(ring[ring.length - 1]);
+      expect(bbox[0]).toBeLessThan(bbox[2]);
+      expect(bbox[2] - bbox[0]).toBeLessThan(1);
+    }
   });
 });

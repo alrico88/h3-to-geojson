@@ -1,20 +1,7 @@
-import { point, polygon } from "@turf/helpers";
-import { getGeoJSONBBox, type BBox } from "bbox-helper-functions";
-import type {
-  Feature,
-  GeoJsonProperties,
-  MultiPolygon,
-  Point,
-  Polygon,
-  Position,
-} from "geojson";
-import {
-  cellToBoundary,
-  cellToLatLng,
-  getResolution,
-  latLngToCell,
-  polygonToCells,
-} from "h3-js";
+import { point, polygon } from '@turf/helpers';
+import { getGeoJSONBBox, type BBox } from 'bbox-helper-functions';
+import type { Feature, GeoJsonProperties, MultiPolygon, Point, Polygon, Position } from 'geojson';
+import { cellToBoundary, cellToLatLng, getResolution, latLngToCell, polygonToCells } from 'h3-js';
 
 /**
  * Gets the H3 resolution of a given cell.
@@ -54,10 +41,7 @@ export function h3ToCoord(cell: string): Position {
  * @param {GeoJsonProperties} [properties={}] - Optional properties to include in the feature.
  * @returns {Feature<Point>} A GeoJSON Point feature representing the H3 cell.
  */
-export function h3ToPointFeature(
-  cell: string,
-  properties: GeoJsonProperties = {},
-): Feature<Point> {
+export function h3ToPointFeature(cell: string, properties: GeoJsonProperties = {}): Feature<Point> {
   return point(h3ToCoord(cell), properties);
 }
 
@@ -92,7 +76,7 @@ function unwrapLongitude(longitude: number, reference: number): number {
  */
 export function h3ToPolygonFeature(
   cell: string,
-  properties: GeoJsonProperties = {},
+  properties: GeoJsonProperties = {}
 ): Feature<Polygon> {
   const [, referenceLon] = cellToLatLng(cell);
   const boundary = cellToBoundary(cell, true).map(([lon, lat]) => [
@@ -127,11 +111,8 @@ export function getH3BBox(cell: string): BBox {
  * @param {number} resolution - The desired H3 resolution.
  * @returns {string[]} An array of H3 cells that fall inside the input geometry.
  */
-export function getH3InsideGeoJSON(
-  geojson: Polygon | MultiPolygon,
-  resolution: number,
-): string[] {
-  if (geojson.type === "MultiPolygon") {
+export function getH3InsideGeoJSON(geojson: Polygon | MultiPolygon, resolution: number): string[] {
+  if (geojson.type === 'MultiPolygon') {
     const cells = new Set<string>();
 
     for (const polygonCoords of geojson.coordinates) {
